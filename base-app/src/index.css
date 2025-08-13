@@ -1,0 +1,501 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap");
+
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design Token CSS Variables */
+:root {
+  /* Base Colors using OKLCH */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  
+  /* Primary Colors */
+  --primary: oklch(0.548 0.227 256.37);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  
+  /* Accent Colors */
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  
+  /* Semantic Colors */
+  --destructive: oklch(0.64 0.2373 25.44);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.74 0.1438 149.33);
+  --warning: oklch(0.77 0.1647 70.08);
+  --info: oklch(0.646 0.222 41.116);
+  
+  /* Border and Ring */
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  
+  /* Chart Colors */
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  
+  /* Radius */
+  --radius: 0.625rem;
+  
+  /* Sidebar */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  /* ERP Module Colors */
+  --erp-inventory-primary: oklch(0.74 0.1438 149.33);
+  --erp-inventory-secondary: oklch(0.9 0.07 149.33);
+  --erp-crm-primary: oklch(0.77 0.1647 70.08);
+  --erp-crm-secondary: oklch(0.92 0.08 70.08);
+  --erp-hr-primary: oklch(0.69 0.188 320.15);
+  --erp-hr-secondary: oklch(0.88 0.09 320.15);
+  --erp-accounting-primary: oklch(0.6 0.118 184.704);
+  --erp-accounting-secondary: oklch(0.85 0.06 184.704);
+  
+  /* Custom ERP Variables */
+  --erp-body-text: oklch(0.34 0.0345 270.89);
+  --erp-title-text: oklch(10.68% 0 0);
+  --erp-border: oklch(92.49% 0 0);
+  --erp-background: oklch(0.98 0.0045 258.32);
+  --erp-gray: oklch(0.55 0 0);
+  --erp-skeleton: oklch(0.97 0 0);
+  --erp-success: oklch(0.74 0.1438 149.33);
+  --erp-error: oklch(0.64 0.2373 25.44);
+  --erp-warning: oklch(0.77 0.1647 70.08);
+  --erp-info: oklch(0.646 0.222 41.116);
+}
+
+/* Dark theme */
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.439 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+
+  /* Dark theme ERP variables */
+  --erp-body-text: oklch(78.93% 0 333);
+  --erp-title-text: oklch(100% 0 0);
+  --erp-border: oklch(44.21% 0 0);
+  --erp-background: oklch(0.17 0 0);
+  --erp-gray: oklch(0.55 0 0);
+  --erp-skeleton: oklch(0.45 0 0);
+  --erp-success: oklch(0.74 0.1438 149.33);
+  --erp-error: oklch(0.64 0.2373 25.44);
+  --erp-warning: oklch(0.77 0.1647 70.08);
+  --erp-info: oklch(0.646 0.222 41.116);
+}
+
+/* CSS Custom Properties Mapping */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ERP Custom Colors */
+  --color-erp-inventory-primary: var(--erp-inventory-primary);
+  --color-erp-inventory-secondary: var(--erp-inventory-secondary);
+  --color-erp-crm-primary: var(--erp-crm-primary);
+  --color-erp-crm-secondary: var(--erp-crm-secondary);
+  --color-erp-hr-primary: var(--erp-hr-primary);
+  --color-erp-hr-secondary: var(--erp-hr-secondary);
+  --color-erp-accounting-primary: var(--erp-accounting-primary);
+  --color-erp-accounting-secondary: var(--erp-accounting-secondary);
+  --color-erp-body-text: var(--erp-body-text);
+  --color-erp-title-text: var(--erp-title-text);
+  --color-erp-border: var(--erp-border);
+  --color-erp-background: var(--erp-background);
+  --color-erp-gray: var(--erp-gray);
+  --color-erp-skeleton: var(--erp-skeleton);
+  --color-erp-success: var(--erp-success);
+  --color-erp-error: var(--erp-error);
+  --color-erp-warning: var(--erp-warning);
+  --color-erp-info: var(--erp-info);
+}
+
+/* Tailwind theme extensions */
+@theme {
+  /* Extended color palette */
+  --color-app-primary: #3874ff;
+  --color-app-cyan: #01b8fb;
+  --color-app-light-cyan: #d8f3ff;
+  --color-app-blue: #306bff;
+  --color-app-light-blue: #bcd2ff;
+  --color-app-light-red: #ffd6bb;
+  --color-app-light-gray: #f8f9fb;
+  --color-app-dark-gray: #363535;
+  --color-app-darker: #1a1919;
+  --color-app-green: #29b95f;
+  --color-app-orange: #ff8e29;
+
+  /* Typography */
+  --font-nunito-sans: "Nunito Sans", system-ui, sans-serif;
+
+  /* Font sizes for ERP components */
+  --text-h1: 32px;
+  --text-h2: 24px;
+  --text-h3: 20px;
+  --text-h4: 18px;
+  --text-h5: 16px;
+  --text-h6: 14px;
+  --text-xsm: 13px;
+  --text-th: 14px;
+  --text-td: 13px;
+  --text-pagination: 13px;
+}
+
+/* Global styles */
+@layer base {
+  * {
+    @apply border-border outline-ring/50 font-nunito-sans;
+    scrollbar-color: #c0c0c0 transparent;
+  }
+  
+  .dark * {
+    scrollbar-color: #3b3b3b transparent;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  /* Module-specific styling */
+  .module-inventory {
+    --color-primary: var(--erp-inventory-primary);
+    --color-secondary: var(--erp-inventory-secondary);
+  }
+
+  .module-crm {
+    --color-primary: var(--erp-crm-primary);
+    --color-secondary: var(--erp-crm-secondary);
+  }
+
+  .module-hr {
+    --color-primary: var(--erp-hr-primary);
+    --color-secondary: var(--erp-hr-secondary);
+  }
+
+  .module-accounting {
+    --color-primary: var(--erp-accounting-primary);
+    --color-secondary: var(--erp-accounting-secondary);
+  }
+
+  /* Form component styling */
+  .form-field-error {
+    @apply border-destructive focus-visible:ring-destructive;
+  }
+
+  .form-field-success {
+    @apply border-success focus-visible:ring-success;
+  }
+
+  /* Date picker custom styling */
+  .react-datepicker {
+    @apply !shadow-lg !drop-shadow-xl !border-none !bg-background !text-foreground;
+  }
+
+  .react-datepicker__header,
+  .react-datepicker-time__header {
+    @apply !bg-background !text-foreground !border-transparent;
+  }
+
+  .dark .react-datepicker {
+    @apply !bg-app-dark-gray !text-white;
+  }
+
+  .dark .react-datepicker__header,
+  .dark .react-datepicker-time__header {
+    @apply !bg-app-dark-gray !text-white !border-erp-border;
+  }
+
+  .react-datepicker__triangle {
+    @apply !border-none hidden;
+  }
+
+  .react-datepicker-popper {
+    @apply !z-50;
+  }
+
+  .react-datepicker__day--selected,
+  .react-datepicker__day--keyboard-selected {
+    @apply !bg-primary !text-primary-foreground;
+  }
+
+  .react-datepicker__day:hover {
+    @apply !bg-primary/70 !text-primary-foreground;
+  }
+
+  .react-datepicker__day--disabled {
+    @apply !text-muted-foreground opacity-50 cursor-not-allowed;
+  }
+}
+
+@layer utilities {
+  /* Scrollbar utilities */
+  .scrollbar-primary {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-primary) transparent;
+  }
+  
+  .scrollbar-secondary {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-secondary) transparent;
+  }
+
+  /* Animation utilities */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-in-out;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-in-out;
+  }
+
+  /* Module theme utilities */
+  .theme-inventory {
+    color-scheme: var(--erp-inventory-primary) var(--erp-inventory-secondary);
+  }
+
+  .theme-crm {
+    color-scheme: var(--erp-crm-primary) var(--erp-crm-secondary);
+  }
+
+  .theme-hr {
+    color-scheme: var(--erp-hr-primary) var(--erp-hr-secondary);
+  }
+
+  .theme-accounting {
+    color-scheme: var(--erp-accounting-primary) var(--erp-accounting-secondary);
+  }
+
+  /* Status utilities */
+  .status-success {
+    @apply text-success border-success bg-success/10;
+  }
+
+  .status-warning {
+    @apply text-warning border-warning bg-warning/10;
+  }
+
+  .status-error {
+    @apply text-destructive border-destructive bg-destructive/10;
+  }
+
+  .status-info {
+    @apply text-info border-info bg-info/10;
+  }
+
+  /* Card variations */
+  .card-inventory {
+    @apply border-l-4 border-l-erp-inventory-primary;
+  }
+
+  .card-crm {
+    @apply border-l-4 border-l-erp-crm-primary;
+  }
+
+  .card-hr {
+    @apply border-l-4 border-l-erp-hr-primary;
+  }
+
+  .card-accounting {
+    @apply border-l-4 border-l-erp-accounting-primary;
+  }
+}
+
+/* Animation keyframes */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Custom loaders */
+.dot-loader {
+  width: 50px;
+  height: 12px;
+  background: radial-gradient(circle closest-side, var(--color-primary) 90%, #0000) 0% 50%,
+    radial-gradient(circle closest-side, var(--color-primary) 90%, #0000) 50% 50%,
+    radial-gradient(circle closest-side, var(--color-primary) 90%, #0000) 100% 50%;
+  background-size: calc(100% / 3) 100%;
+  background-repeat: no-repeat;
+  animation: dotLoader 1s infinite linear;
+}
+
+@keyframes dotLoader {
+  33% {
+    background-size: calc(100% / 3) 0%, calc(100% / 3) 100%, calc(100% / 3) 100%;
+  }
+  50% {
+    background-size: calc(100% / 3) 100%, calc(100% / 3) 0%, calc(100% / 3) 100%;
+  }
+  66% {
+    background-size: calc(100% / 3) 100%, calc(100% / 3) 100%, calc(100% / 3) 0%;
+  }
+}
+
+.spin-loader {
+  width: 30px;
+  height: 30px;
+  border: 4px solid var(--color-muted);
+  border-top: 4px solid var(--color-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Module federation error boundary */
+.module-error {
+  @apply p-4 border-2 border-dashed border-destructive/50 rounded-lg bg-destructive/5;
+}
+
+.module-loading {
+  @apply animate-pulse bg-muted rounded-lg;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break {
+    page-break-before: always;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  :root {
+    --border: oklch(0 0 0);
+    --ring: oklch(0 0 0);
+  }
+
+  .dark {
+    --border: oklch(1 0 0);
+    --ring: oklch(1 0 0);
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "erp-microfrontend-platform",
+  "version": "1.0.0",
+  "description": "Advanced ERP Platform with Microfrontend Architecture",
+  "private": true,
+  "workspaces": [
+    "base-app",
+    "modules/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:shell\" \"npm run dev:inventory\" \"npm run dev:crm\" \"npm run dev:hr\" \"npm run dev:control-panel\"",
+    "dev:shell": "cd base-app && npm run dev",
+    "dev:inventory": "cd modules/inventory-module && npm run dev",
+    "dev:crm": "cd modules/crm-module && npm run dev", 
+    "dev:hr": "cd modules/hr-module && npm run dev",
+    "dev:control-panel": "cd modules/control-panel && npm run dev",
+    "build": "npm run build:shell && npm run build:modules",
+    "build:shell": "cd base-app && npm run build",
+    "build:modules": "concurrently \"cd modules/inventory-module && npm run build\" \"cd modules/crm-module && npm run build\" \"cd modules/hr-module && npm run build\" \"cd modules/control-panel && npm run build\"",
+    "install:all": "cd base-app && npm install && cd ../modules/inventory-module && pnpm install && cd ../crm-module && pnpm install && cd ../hr-module && pnpm install && cd ../control-panel && pnpm install",
+    "clean": "rm -rf node_modules base-app/node_modules modules/*/node_modules"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "author": "ERP Development Team",
+  "license": "MIT",
+  "keywords": [
+    "microfrontend",
+    "erp",
+    "react",
+    "vite",
+    "module-federation"
+  ]
+}
