@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { 
   LayoutDashboard, 
   Package, 
@@ -9,22 +10,103 @@ import {
   Settings, 
   Menu, 
   X,
-  LogOut
+  LogOut,
+  Users2,
+  ShoppingCart,
+  Building,
+  User,
+  DollarSign,
+  Clock,
+  Award
 } from 'lucide-react';
+import { moduleConfigManager } from '@/core/module-config';
 import { platformSDK } from '../../shared/sdk/index.js';
 
-const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Inventory', href: '/inventory', icon: Package },
-  { name: 'CRM', href: '/crm', icon: Users },
-  { name: 'HR', href: '/hr', icon: UserCheck },
-  { name: 'Control Panel', href: '/control-panel', icon: Settings },
+// Icon mapping for dynamic icons
+const iconMap = {
+  LayoutDashboard,
+  Package,
+  Users,
+  UserCheck,
+  Users2,
+  Settings,
+  ShoppingCart,
+  Building,
+  User,
+  DollarSign,
+  Clock,
+  Award
+};
+
+const staticNavigation = [
+  { name: 'Dashboard', href: '/', icon: 'LayoutDashboard', isStatic: true },
+  { name: 'Add New Module', href: '/admin/add-module', icon: 'Settings', isStatic: true, description: 'Register new modules dynamically' },
+  { name: 'Manage Modules', href: '/admin/modules', icon: 'Settings', isStatic: true, description: 'View and manage existing modules' },
 ];
 
 const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [navigation, setNavigation] = useState([]);
   const location = useLocation();
   const currentUser = platformSDK.auth.getCurrentUser();
+
+  useEffect(() => {
+    const loadNavigation = () => {
+      try {
+        // Get menu structure from module config
+        const menuStructure = moduleConfigManager.getMenuStructure();
+        
+        // Build navigation array
+        let navItems = [...staticNavigation];
+        
+        // Add dynamic navigation from modules
+        for (const [groupName, groupItems] of Object.entries(menuStructure)) {
+          // Add group items
+          for (const item of groupItems) {
+            const IconComponent = iconMap[item.icon] || Package; // Default icon
+            
+            navItems.push({
+              name: item.name,
+              href: item.path,
+              icon: IconComponent,
+              description: item.description,
+              moduleId: item.moduleId,
+              moduleName: item.moduleName,
+              group: groupName,
+              isDynamic: true
+            });
+          }
+        }
+        
+        // Sort navigation - Dashboard first, then by name
+        navItems.sort((a, b) => {
+          if (a.isStatic) return -1;
+          if (b.isStatic) return 1;
+          return a.name.localeCompare(b.name);
+        });
+        
+        setNavigation(navItems);
+        
+        platformSDK.logger.info('Navigation loaded', { 
+          itemCount: navItems.length,
+          groups: Object.keys(menuStructure)
+        });
+      } catch (error) {
+        platformSDK.logger.error('Failed to load navigation', error);
+        // Fallback to static navigation
+        setNavigation(staticNavigation);
+      }
+    };
+
+    loadNavigation();
+
+    // Listen for module config changes
+    const unsubscribe = platformSDK.events.on('module-config:updated', loadNavigation);
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   const handleLogout = () => {
     platformSDK.auth.logout();
@@ -53,22 +135,33 @@ const DashboardLayout = () => {
             </div>
             <nav className="mt-5 px-2 space-y-1">
               {navigation.map((item) => {
-                const Icon = item.icon;
+                const Icon = typeof item.icon === 'string' ? iconMap[item.icon] || Package : item.icon;
                 const isActive = location.pathname === item.href;
                 return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    className={`group flex items-center px-2 py-2 text-base font-medium rounded-md ${
-                      isActive
-                        ? 'bg-gray-100 text-gray-900'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
-                    onClick={() => setSidebarOpen(false)}
-                  >
-                    <Icon className="mr-4 h-6 w-6" />
-                    {item.name}
-                  </Link>
+                  <div key={`${item.moduleId || 'static'}-${item.href}`}>
+                    <Link
+                      to={item.href}
+                      className={`group flex items-center px-2 py-2 text-base font-medium rounded-md ${
+                        isActive
+                          ? 'bg-gray-100 text-gray-900'
+                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      }`}
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      <Icon className="mr-4 h-6 w-6" />
+                      <span className="flex-1">{item.name}</span>
+                      {item.isDynamic && (
+                        <Badge variant="secondary" className="text-xs">
+                          {item.group}
+                        </Badge>
+                      )}
+                    </Link>
+                    {item.description && (
+                      <p className="text-xs text-gray-500 px-2 mt-1 ml-10">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
                 );
               })}
             </nav>
@@ -85,21 +178,32 @@ const DashboardLayout = () => {
             </div>
             <nav className="mt-5 flex-1 px-2 space-y-1">
               {navigation.map((item) => {
-                const Icon = item.icon;
+                const Icon = typeof item.icon === 'string' ? iconMap[item.icon] || Package : item.icon;
                 const isActive = location.pathname === item.href;
                 return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
-                      isActive
-                        ? 'bg-gray-100 text-gray-900'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
-                  >
-                    <Icon className="mr-3 h-6 w-6" />
-                    {item.name}
-                  </Link>
+                  <div key={`${item.moduleId || 'static'}-${item.href}-desktop`}>
+                    <Link
+                      to={item.href}
+                      className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
+                        isActive
+                          ? 'bg-gray-100 text-gray-900'
+                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      }`}
+                    >
+                      <Icon className="mr-3 h-6 w-6" />
+                      <span className="flex-1">{item.name}</span>
+                      {item.isDynamic && (
+                        <Badge variant="secondary" className="text-xs">
+                          {item.group}
+                        </Badge>
+                      )}
+                    </Link>
+                    {item.description && (
+                      <p className="text-xs text-gray-500 px-2 mt-1 ml-9">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
                 );
               })}
             </nav>

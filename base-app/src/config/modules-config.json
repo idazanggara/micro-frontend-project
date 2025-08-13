@@ -1,0 +1,31 @@
+{
+  "modules": [
+    {
+      "id": "control-panel",
+      "name": "ERP Control Panel",
+      "version": "2.0.0",
+      "port": 5001,
+      "baseUrl": "http://localhost:5001",
+      "routes": [
+        {
+          "path": "/control-panel",
+          "name": "Control Panel",
+          "icon": "Settings",
+          "description": "System administration"
+        },
+        {
+          "path": "/control-panel/tenants",
+          "name": "Tenants",
+          "icon": "Building",
+          "description": "Tenant management"
+        }
+      ],
+      "menuGroup": "Administration",
+      "status": "active",
+      "remoteEntry": "http://localhost:5001/assets/remoteEntry.js",
+      "exposedComponents": {
+        "./control-panel": "./src/pages/ControlPanelDashboard"
+      }
+    }
+  ]
+}

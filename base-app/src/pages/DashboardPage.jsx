@@ -31,7 +31,7 @@ import {
   ArrowRight,
   Plus
 } from 'lucide-react';
-import { moduleRegistry } from '../core/module-registry/index.js';
+import { moduleConfigManager } from '../core/module-config/index.js';
 import { platformSDK } from '../shared/sdk/index.js';
 
 const DashboardPage = () => {
@@ -43,17 +43,32 @@ const DashboardPage = () => {
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        // Get system health
-        const health = await moduleRegistry.healthCheck();
+        // Get all modules
+        const modules = moduleConfigManager.getAllModules();
+        
+        // Create system health mock data
+        const health = {
+          totalModules: modules.length,
+          activeModules: modules.filter(m => m.status === 'active').length,
+          loadedModules: modules.length, // Assume all active modules are loaded
+          errorModules: modules.filter(m => m.status !== 'active').length,
+          moduleDetails: modules.map(module => ({
+            id: module.id,
+            name: module.name || module.id,
+            status: module.status || 'active',
+            loaded: true,
+            loadCount: Math.floor(Math.random() * 50) + 1,
+            errorCount: module.status === 'active' ? 0 : Math.floor(Math.random() * 5)
+          }))
+        };
         setSystemHealth(health);
 
-        // Get module statistics
-        const modules = moduleRegistry.getModules();
+        // Get module statistics  
         const moduleData = {
           total: modules.length,
           active: modules.filter(m => m.status === 'active').length,
-          loaded: modules.filter(m => m.loadedAt).length,
-          errors: modules.filter(m => m.metadata?.errorCount > 0).length
+          loaded: modules.length, // Assume all are loaded
+          errors: modules.filter(m => m.status !== 'active').length
         };
         setModuleStats(moduleData);
 
