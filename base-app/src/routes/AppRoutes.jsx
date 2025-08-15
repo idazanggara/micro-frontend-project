@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router';
 import { useSelector } from 'react-redux';
+import { useToast } from '@/components/ui/toast';
 
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import LoginPage from '@/pages/auth/LoginPage';
@@ -38,6 +39,7 @@ const PublicRoute = ({ children }) => {
 };
 
 const AppRoutes = () => {
+  const { addToast } = useToast();
   const [dynamicRoutes, setDynamicRoutes] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -98,7 +100,29 @@ const AppRoutes = () => {
         <Route path="admin/modules" element={<ModuleManagementDashboard />} />
         <Route path="admin/modules/legacy" element={<ModuleRegistrationPanel />} />
         <Route path="admin/add-module" element={<DynamicModuleRegistration />} />
-        <Route path="admin/form-builder" element={<FormSchemaBuilder />} />
+        <Route path="admin/form-builder" element={
+          <FormSchemaBuilder 
+            onSave={(schema) => {
+              console.log('Schema saved:', schema);
+              // Save to localStorage for persistence
+              const savedSchemas = JSON.parse(localStorage.getItem('form_schemas') || '[]');
+              const schemaWithId = {
+                ...schema,
+                id: Date.now().toString(),
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              };
+              savedSchemas.push(schemaWithId);
+              localStorage.setItem('form_schemas', JSON.stringify(savedSchemas));
+              
+              // Show success message
+              addToast({
+                title: "Success",
+                description: `Form schema "${schema.title}" saved successfully!`
+              });
+            }}
+          />
+        } />
         <Route path="admin/form-renderer" element={
           <SchemaFormRenderer
             schema={{

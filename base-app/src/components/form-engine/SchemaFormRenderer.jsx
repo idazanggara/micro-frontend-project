@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -407,9 +407,15 @@ const SchemaFormRenderer = ({
   const watchedValues = watch();
 
   useEffect(() => {
-    setFormData(watchedValues);
+    const subscription = watch((data) => {
+      setFormData(data);
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
+
+  useEffect(() => {
     onValidationChange?.(isValid, errors);
-  }, [watchedValues, isValid, errors, onValidationChange]);
+  }, [isValid, errors, onValidationChange]);
 
   const onFormSubmit = (data) => {
     try {

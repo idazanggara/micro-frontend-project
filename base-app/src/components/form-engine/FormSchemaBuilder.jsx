@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { toast } from 'sonner';
+import { useToast } from '@/components/ui/toast';
 import { 
   Plus, 
   Trash2, 
@@ -50,6 +50,7 @@ const FormSchemaBuilder = ({
   onSave,
   className = "" 
 }) => {
+  const { addToast } = useToast();
   const [schema, setSchema] = useState(initialSchema || {
     title: 'New Form',
     description: '',
@@ -230,14 +231,24 @@ const FormSchemaBuilder = ({
   };
 
   const handleSave = () => {
+    console.log('Save button clicked!', schema);
     const errors = validateSchema();
+    console.log('Validation errors:', errors);
+    
     if (errors.length > 0) {
-      toast.error(`Please fix the following errors:\n${errors.join('\n')}`);
+      addToast({
+        title: "Validation Error",
+        description: `Please fix the following errors:\n${errors.join('\n')}`
+      });
       return;
     }
 
+    console.log('Calling onSave with schema:', schema);
     onSave?.(schema);
-    toast.success('Schema saved successfully');
+    addToast({
+      title: "Success",
+      description: "Schema saved successfully"
+    });
   };
 
   // Render field list
@@ -470,7 +481,12 @@ const FormSchemaBuilder = ({
             {showPreview ? 'Hide Preview' : 'Preview'}
           </Button>
           
-          <Button onClick={handleSave}>
+          <Button 
+            onClick={handleSave}
+            className="bg-green-600 hover:bg-green-700 text-white font-medium px-6"
+            size="lg"
+          >
+            <FileJson className="h-4 w-4 mr-2" />
             Save Schema
           </Button>
         </div>
