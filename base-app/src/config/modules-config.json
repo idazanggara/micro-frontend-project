@@ -26,6 +26,29 @@
       "exposedComponents": {
         "./control-panel": "./src/pages/ControlPanelDashboard"
       }
+    },
+    {
+      "id": "employee-module",
+      "name": "Employee Management",
+      "version": "1.0.0",
+      "port": 5007,
+      "baseUrl": "http://localhost:5007",
+      "routes": [
+        {
+          "path": "/employee",
+          "name": "Employee",
+          "icon": "Package",
+          "description": "Employee Management - /employee"
+        }
+      ],
+      "menuGroup": "Human Resources",
+      "status": "active",
+      "remoteEntry": "http://localhost:5007/assets/remoteEntry.js",
+      "exposedComponents": {
+        "./employee": "./src/pages/employeeDashboard"
+      },
+      "description": "Comprehensive employee management system with payroll, attendance, and performance tracking",
+      "isDynamic": true
     }
   ]
 }

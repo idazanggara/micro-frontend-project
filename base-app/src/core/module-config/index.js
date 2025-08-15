@@ -14,6 +14,11 @@ export class ModuleConfigManager {
     this.initializeFromConfig();
     this.loadDynamicModules();
     this.startHealthMonitoring();
+    
+    // Add a slight delay to ensure storage is ready, then load persistent modules
+    setTimeout(async () => {
+      await this.loadPersistentDynamicModules();
+    }, 100);
   }
 
   initializeFromConfig() {
@@ -27,6 +32,8 @@ export class ModuleConfigManager {
         this.registerModuleInternal(staticModule);
       }
 
+      // Note: Persistent modules will be loaded async after initialization
+
       this.logger.info('Module config initialized', { 
         moduleCount: this.modules.size,
         routeCount: this.routes.size,
@@ -37,18 +44,97 @@ export class ModuleConfigManager {
     }
   }
 
+  // Load persistent dynamic modules from API and saved config
+  async loadPersistentDynamicModules() {
+    try {
+      console.log('Loading persistent dynamic modules...');
+      
+      // First try to load from API (which reflects the actual JSON file)
+      try {
+        const response = await fetch('http://localhost:3001/api/modules/config');
+        if (response.ok) {
+          const apiConfig = await response.json();
+          console.log('API config loaded:', apiConfig);
+          
+          if (apiConfig && apiConfig.modules) {
+            const dynamicModules = apiConfig.modules.filter(m => {
+              const alreadyExists = this.modules.has(m.id);
+              console.log(`Module ${m.id}: already exists = ${alreadyExists}`);
+              return !alreadyExists;
+            });
+            
+            console.log('Dynamic modules from API to load:', dynamicModules);
+            
+            for (const moduleConfig of dynamicModules) {
+              const dynamicModule = { ...moduleConfig, isDynamic: true };
+              console.log('Loading dynamic module from API:', dynamicModule);
+              this.registerModuleInternal(dynamicModule);
+            }
+            
+            // Update localStorage to match API data
+            platformSDK.storage.set('modules-config-json', apiConfig);
+            
+            this.logger.info('Persistent dynamic modules loaded from API', { 
+              count: dynamicModules.length,
+              modules: dynamicModules.map(m => m.id)
+            });
+            return;
+          }
+        }
+      } catch (apiError) {
+        console.log('API not available, falling back to localStorage:', apiError.message);
+      }
+      
+      // Fallback to localStorage if API is not available
+      const savedConfig = platformSDK.storage.get('modules-config-json');
+      console.log('Saved config from storage:', savedConfig);
+      
+      if (savedConfig && savedConfig.modules) {
+        console.log('Found saved modules:', savedConfig.modules);
+        
+        const dynamicModules = savedConfig.modules.filter(m => {
+          const alreadyExists = this.modules.has(m.id);
+          console.log(`Module ${m.id}: already exists = ${alreadyExists}`);
+          return !alreadyExists;
+        });
+        
+        console.log('Dynamic modules from localStorage to load:', dynamicModules);
+        
+        for (const moduleConfig of dynamicModules) {
+          const dynamicModule = { ...moduleConfig, isDynamic: true };
+          console.log('Loading dynamic module from localStorage:', dynamicModule);
+          this.registerModuleInternal(dynamicModule);
+        }
+        
+        this.logger.info('Persistent dynamic modules loaded from localStorage', { 
+          count: dynamicModules.length,
+          modules: dynamicModules.map(m => m.id)
+        });
+      } else {
+        console.log('No saved config found or no modules in saved config');
+      }
+    } catch (error) {
+      console.error('Error loading persistent dynamic modules:', error);
+      this.logger.error('Failed to load persistent dynamic modules', error);
+    }
+  }
+
   // Internal method untuk register module tanpa side effects
   registerModuleInternal(moduleConfig) {
+    console.log('Registering module internally:', moduleConfig);
     this.modules.set(moduleConfig.id, moduleConfig);
     
     // Build routes mapping
     for (const route of moduleConfig.routes || []) {
+      console.log('Registering route:', route.path, route);
       this.routes.set(route.path, {
         ...route,
         moduleId: moduleConfig.id,
         moduleConfig
       });
     }
+    
+    console.log('All routes after registration:', Array.from(this.routes.keys()));
     
     // Build menu groups
     if (moduleConfig.menuGroup) {
@@ -74,16 +160,105 @@ export class ModuleConfigManager {
     }
   }
 
-  // Save modules ke storage
+  // Save modules ke storage dan JSON file
   saveDynamicModules() {
     try {
       const dynamicModules = Array.from(this.modules.values())
         .filter(module => module.isDynamic);
       
+      // Save to localStorage
       platformSDK.storage.set(this.STORAGE_KEY, dynamicModules);
+      
+      // Save to JSON file untuk persistence
+      this.saveToJsonFile(dynamicModules);
+      
       this.logger.info('Dynamic modules saved', { count: dynamicModules.length });
     } catch (error) {
       this.logger.error('Failed to save dynamic modules', error);
+    }
+  }
+
+  // Save modules to JSON file via API and localStorage
+  async saveToJsonFile(dynamicModules) {
+    try {
+      console.log('SaveToJsonFile called with dynamicModules:', dynamicModules);
+      
+      // Get all current modules
+      const allCurrentModules = Array.from(this.modules.values());
+      console.log('All current modules:', allCurrentModules);
+      
+      // Merge static and dynamic modules
+      const allModules = allCurrentModules.map(module => {
+        // Clean up module data untuk JSON
+        const { lastHealthCheck, healthStatus, registeredAt, ...cleanModule } = module;
+        return cleanModule;
+      });
+
+      console.log('All modules for config:', allModules);
+
+      const configData = { modules: allModules };
+
+      // Save to localStorage for persistence across page reloads
+      platformSDK.storage.set('modules-config-json', configData);
+      platformSDK.storage.set('modules-config-backup', configData);
+      
+      // Save to actual JSON file via API
+      await this.saveConfigToAPI(configData);
+      
+      this.logger.info('Config saved to localStorage and API successfully', { 
+        moduleCount: allModules.length,
+        timestamp: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error('Error in saveToJsonFile:', error);
+      this.logger.error('Failed to save config to JSON', error);
+    }
+  }
+
+  // Save config to API server (which writes to actual JSON file)
+  async saveConfigToAPI(configData) {
+    try {
+      console.log('Saving config to API server:', configData);
+      
+      const response = await fetch('http://localhost:3001/api/modules/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(configData)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API call failed: ${response.status} ${response.statusText}`);
+      }
+      
+      const result = await response.json();
+      console.log('Config saved to API successfully:', result);
+      
+      return result;
+    } catch (error) {
+      console.error('Error saving config to API:', error);
+      this.logger.error('Failed to save config via API', error);
+      throw error;
+    }
+  }
+
+  // Download updated config as JSON file
+  downloadUpdatedConfig(configData) {
+    try {
+      const dataStr = JSON.stringify(configData, null, 2);
+      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+      
+      console.log('Updated config available for download:', configData);
+      console.log('To update your config file, copy this to base-app/src/config/modules-config.json:');
+      console.log(dataStr);
+      
+      // Store the latest config for manual copy
+      window.latestModulesConfig = dataStr;
+      
+    } catch (error) {
+      console.error('Error generating config download:', error);
     }
   }
 
@@ -193,6 +368,11 @@ export class ModuleConfigManager {
       // Save to storage
       if (saveToStorage) {
         this.saveDynamicModules();
+        
+        // Also save to JSON file if it's dynamic
+        if (module.isDynamic) {
+          await this.saveModuleToJsonFile(module);
+        }
       }
 
       // Emit events untuk update UI
@@ -222,56 +402,73 @@ export class ModuleConfigManager {
   }
 
   // Add new module dynamically (for runtime additions)
-  addModule(moduleConfig) {
+  async addModule(moduleConfig) {
     try {
-      // Validate required fields
-      const required = ['id', 'name', 'version', 'port', 'routes'];
-      const missing = required.filter(field => !moduleConfig[field]);
+      // Use registerModule with proper validation and events
+      const result = await this.registerModule(moduleConfig, true);
       
-      if (missing.length > 0) {
-        throw new Error(`Missing required fields: ${missing.join(', ')}`);
-      }
-
-      // Set defaults
-      const module = {
-        baseUrl: `http://localhost:${moduleConfig.port}`,
-        menuGroup: 'Other',
-        status: 'active',
-        remoteEntry: `http://localhost:${moduleConfig.port}/assets/remoteEntry.js`,
-        exposedComponents: {},
-        ...moduleConfig
-      };
-
-      // Add to maps
-      this.modules.set(module.id, module);
+      // Also save to JSON file via API
+      await this.saveModuleToJsonFile(result.module);
       
-      // Add routes
-      for (const route of module.routes) {
-        this.routes.set(route.path, {
-          ...route,
-          moduleId: module.id,
-          moduleConfig: module
-        });
-      }
-
-      // Add to menu group
-      if (!this.menuGroups.has(module.menuGroup)) {
-        this.menuGroups.set(module.menuGroup, []);
-      }
-      this.menuGroups.get(module.menuGroup).push(module);
-
-      this.logger.info('Module added dynamically', { moduleId: module.id });
-      
-      // Emit event untuk update UI
-      platformSDK.events.emit('module-config:updated', {
-        action: 'added',
-        module
-      });
-
-      return module;
+      return result;
     } catch (error) {
       this.logger.error('Failed to add module', { moduleId: moduleConfig.id, error: error.message });
       throw error;
+    }
+  }
+
+  // Save individual module to persistent storage and API
+  async saveModuleToJsonFile(moduleConfig) {
+    try {
+      console.log('Saving module to persistent storage and API:', moduleConfig);
+      
+      // Clean up module data
+      const { lastHealthCheck, healthStatus, registeredAt, ...cleanModule } = moduleConfig;
+      console.log('Cleaned module data:', cleanModule);
+      
+      // Use the add module API endpoint instead of manual config management
+      const response = await fetch('http://localhost:3001/api/modules/add', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(cleanModule)
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API call failed: ${response.status} ${response.statusText}`);
+      }
+      
+      const result = await response.json();
+      console.log('Module saved to API successfully:', result);
+      
+      // Also save to localStorage for immediate persistence
+      const currentConfig = platformSDK.storage.get('modules-config-json') || { modules: [] };
+      const existingIndex = currentConfig.modules.findIndex(m => m.id === cleanModule.id);
+      
+      if (existingIndex >= 0) {
+        currentConfig.modules[existingIndex] = cleanModule;
+      } else {
+        currentConfig.modules.push(cleanModule);
+      }
+      
+      platformSDK.storage.set('modules-config-json', currentConfig);
+      platformSDK.storage.set('modules-config-backup', currentConfig);
+      
+      this.logger.info('Module saved to both API and localStorage successfully', { 
+        moduleId: cleanModule.id,
+        totalModules: currentConfig.modules.length,
+        action: existingIndex >= 0 ? 'updated' : 'added'
+      });
+      
+      return { success: true, module: cleanModule };
+    } catch (error) {
+      console.error('Error saving module to persistent storage:', error);
+      this.logger.error('Failed to save module to persistent storage', { 
+        moduleId: moduleConfig.id, 
+        error: error.message 
+      });
+      return null;
     }
   }
 
@@ -606,6 +803,22 @@ export class ModuleConfigManager {
       modules: Array.from(this.modules.values()),
       exportedAt: new Date().toISOString(),
       version: "1.0.0"
+    };
+  }
+
+  // Debug helper - get saved config data
+  getSavedConfigData() {
+    const persistentConfig = platformSDK.storage.get('modules-config-json');
+    const dynamicModules = platformSDK.storage.get(this.STORAGE_KEY);
+    const backupConfig = platformSDK.storage.get('modules-config-backup');
+    
+    return {
+      persistentConfig,
+      dynamicModules,
+      backupConfig,
+      currentModules: Array.from(this.modules.values()),
+      staticModules: Array.from(this.modules.values()).filter(m => !m.isDynamic),
+      dynamicModulesActive: Array.from(this.modules.values()).filter(m => m.isDynamic)
     };
   }
 }

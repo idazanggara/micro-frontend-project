@@ -11,7 +11,12 @@
       "Bash(npm install)",
       "Bash(npm cache clean:*)",
       "Bash(npm run install:all:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(npm install:*)",
+      "Bash(node:*)",
+      "Bash(pnpm add:*)",
+      "Bash(PORT=5007 node mock-module-server.js)",
+      "Bash(npm run:*)"
     ],
     "deny": [],
     "ask": []

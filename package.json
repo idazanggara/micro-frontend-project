@@ -8,21 +8,26 @@
     "modules/*"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold,bgMagenta.bold,bgCyan.bold,bgRed.bold\" --prefix \"[{name}]\" --names \"SHELL,CTRL-PANEL,INVENTORY,CRM,HR,EMPLOYEE\" \"npm run dev:shell\" \"npm run dev:control-panel\" \"npm run dev:inventory\" \"npm run dev:crm\" \"npm run dev:hr\" \"npm run dev:employee\"",
+    "dev": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold,bgMagenta.bold,bgCyan.bold,bgRed.bold,bgWhite.bold\" --prefix \"[{name}]\" --names \"SHELL,CTRL-PANEL,INVENTORY,CRM,HR,EMPLOYEE,API\" \"npm run dev:shell\" \"npm run dev:control-panel\" \"npm run dev:inventory\" \"npm run dev:crm\" \"npm run dev:hr\" \"npm run dev:employee\" \"npm run dev:api\"",
+    "dev:api": "node mock-api-server.js",
     "dev:shell": "cd base-app && npm run dev",
     "dev:inventory": "cd modules/inventory-module && npm run dev",
-    "dev:crm": "cd modules/crm-module && npm run dev", 
+    "dev:crm": "cd modules/crm-module && npm run dev",
     "dev:hr": "cd modules/hr-module && npm run dev",
     "dev:control-panel": "cd modules/control-panel && npm run dev",
     "dev:employee": "cd modules/employee-module && npm run dev",
     "dev:all": "npm run dev",
-    "dev:minimal": "concurrently \"npm run dev:shell\" \"npm run dev:control-panel\"",
+    "dev:minimal": "concurrently \"npm run dev:shell\" \"npm run dev:control-panel\" \"npm run dev:api\"",
+    "dev:with-api": "concurrently --prefix-colors \"bgBlue.bold,bgWhite.bold\" --prefix \"[{name}]\" --names \"SHELL,API\" \"npm run dev:shell\" \"npm run dev:api\"",
     "build": "npm run build:shell && npm run build:modules",
     "build:shell": "cd base-app && npm run build",
     "build:modules": "concurrently \"cd modules/control-panel && npm run build\" \"cd modules/inventory-module && npm run build\" \"cd modules/crm-module && npm run build\" \"cd modules/hr-module && npm run build\" \"cd modules/employee-module && npm run build\"",
     "install:all": "concurrently \"cd base-app && npm install\" \"cd modules/control-panel && pnpm install\" \"cd modules/inventory-module && pnpm install\" \"cd modules/crm-module && pnpm install\" \"cd modules/hr-module && pnpm install\" \"cd modules/employee-module && pnpm install\"",
     "clean": "rm -rf node_modules base-app/node_modules modules/*/node_modules",
-    "ports": "echo 'ERP Platform Ports:' && echo '• Base-app (Shell): http://localhost:5000' && echo '• Control Panel: http://localhost:5001' && echo '• Inventory: http://localhost:5004' && echo '• CRM: http://localhost:5005' && echo '• HR: http://localhost:5006' && echo '• Employee: http://localhost:5007'"
+    "health": "curl -s http://localhost:3001/health | json_pp || echo '❌ API Server not running'",
+    "status": "echo '🔍 Checking service status...' && npm run ports && echo '' && npm run health",
+    "stop": "./stop-services.sh",
+    "ports": "echo '🚀 ERP Platform Ports:' && echo '• Base-app (Shell): http://localhost:5000' && echo '• Control Panel: http://localhost:5001' && echo '• API Server: http://localhost:3001' && echo '• Inventory: http://localhost:5004' && echo '• CRM: http://localhost:5005' && echo '• HR: http://localhost:5006' && echo '• Employee: http://localhost:5007'"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
@@ -39,5 +44,9 @@
     "react",
     "vite",
     "module-federation"
-  ]
+  ],
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
+  }
 }

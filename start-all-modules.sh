@@ -24,8 +24,8 @@ check_port() {
 
 # Check if all required ports are available
 echo -e "${YELLOW}🔍 Checking port availability...${NC}"
-ports=(5000 5001 5004 5005 5006 5007)
-port_names=("Base-app" "Control-Panel" "Inventory" "CRM" "HR" "Employee")
+ports=(5000 5001 3001 5004 5005 5006 5007)
+port_names=("Base-app" "Control-Panel" "API-Server" "Inventory" "CRM" "HR" "Employee")
 all_ports_available=true
 
 for i in "${!ports[@]}"; do
@@ -72,6 +72,7 @@ echo ""
 echo -e "${PURPLE}📋 Services starting:${NC}"
 echo -e "   ${BLUE}[SHELL]${NC}      Base-app (Shell)     → http://localhost:5000"
 echo -e "   ${GREEN}[CTRL-PANEL]${NC} Control Panel        → http://localhost:5001"
+echo -e "   ${CYAN}[API]${NC}        API Server           → http://localhost:3001"
 echo -e "   ${YELLOW}[INVENTORY]${NC}  Inventory Module     → http://localhost:5004"
 echo -e "   ${PURPLE}[CRM]${NC}        CRM Module           → http://localhost:5005"
 echo -e "   ${CYAN}[HR]${NC}         HR Module            → http://localhost:5006"
@@ -79,6 +80,7 @@ echo -e "   ${RED}[EMPLOYEE]${NC}   Employee Module      → http://localhost:50
 echo ""
 echo -e "${YELLOW}💡 Tip: Wait for all modules to start, then visit http://localhost:5000${NC}"
 echo -e "${YELLOW}📖 Use 'Manage Modules' to register the running modules dynamically!${NC}"
+echo -e "${YELLOW}🔧 API Server (port 3001) handles module persistence and configuration${NC}"
 echo ""
 echo -e "${GREEN}🚀 Starting all modules now...${NC}"
 echo -e "${BLUE}======================================${NC}"

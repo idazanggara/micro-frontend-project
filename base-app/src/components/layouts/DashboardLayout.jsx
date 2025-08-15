@@ -53,8 +53,10 @@ const DashboardLayout = () => {
   useEffect(() => {
     const loadNavigation = () => {
       try {
+        console.log('Loading navigation...');
         // Get menu structure from module config
         const menuStructure = moduleConfigManager.getMenuStructure();
+        console.log('Menu structure:', menuStructure);
         
         // Build navigation array
         let navItems = [...staticNavigation];
@@ -86,6 +88,7 @@ const DashboardLayout = () => {
         });
         
         setNavigation(navItems);
+        console.log('Navigation updated:', navItems);
         
         platformSDK.logger.info('Navigation loaded', { 
           itemCount: navItems.length,
@@ -101,10 +104,28 @@ const DashboardLayout = () => {
     loadNavigation();
 
     // Listen for module config changes
-    const unsubscribe = platformSDK.events.on('module-config:updated', loadNavigation);
+    const unsubscribe1 = platformSDK.events.on('module-config:updated', (data) => {
+      console.log('Event: module-config:updated', data);
+      loadNavigation();
+    });
+    const unsubscribe2 = platformSDK.events.on('module-config:registered', (data) => {
+      console.log('Event: module-config:registered', data);
+      loadNavigation();
+    });
+    const unsubscribe3 = platformSDK.events.on('module-config:unregistered', (data) => {
+      console.log('Event: module-config:unregistered', data);
+      loadNavigation();
+    });
+    const unsubscribe4 = platformSDK.events.on('navigation:refresh', (data) => {
+      console.log('Event: navigation:refresh', data);
+      loadNavigation();
+    });
 
     return () => {
-      unsubscribe();
+      unsubscribe1();
+      unsubscribe2();
+      unsubscribe3();
+      unsubscribe4();
     };
   }, []);
 

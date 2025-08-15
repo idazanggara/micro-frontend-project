@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,8 @@ import {
   AlertTriangle,
   Info,
   Copy,
-  ExternalLink
+  ExternalLink,
+  Eye
 } from 'lucide-react';
 import { moduleConfigManager } from '@/core/module-config';
 import { platformSDK } from '@shared/sdk';
@@ -34,37 +35,51 @@ const DynamicModuleRegistration = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [previewError, setPreviewError] = useState(false);
+
+  // Reset preview error when port changes
+  useEffect(() => {
+    setPreviewError(false);
+  }, [formData.port]);
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const generateModuleConfig = () => {
-    const routes = formData.routes ? formData.routes.split(',').map(r => r.trim()) : [];
-    
-    return {
-      id: formData.id,
-      name: formData.name,
-      version: formData.version,
-      port: parseInt(formData.port),
-      baseUrl: `http://localhost:${formData.port}`,
-      routes: routes.map(path => ({
-        path: path.startsWith('/') ? path : `/${path}`,
-        name: path.split('/').pop().replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-        icon: 'Package', // Default icon
-        description: `${formData.name} - ${path}`
-      })),
-      menuGroup: formData.menuGroup || 'Other',
-      status: formData.status,
-      remoteEntry: `http://localhost:${formData.port}/assets/remoteEntry.js`,
-      exposedComponents: routes.reduce((acc, route) => {
-        const componentKey = `./${route.split('/').pop()}`;
-        const componentPath = `./src/pages/${route.split('/').pop().replace(/-/g, '')}Dashboard`;
-        acc[componentKey] = componentPath;
-        return acc;
-      }, {}),
-      description: formData.description
-    };
+    try {
+      const routes = formData.routes ? formData.routes.split(',').map(r => r.trim()) : [];
+      
+      const config = {
+        id: formData.id,
+        name: formData.name,
+        version: formData.version,
+        port: parseInt(formData.port) || 0,
+        baseUrl: `http://localhost:${formData.port}`,
+        routes: routes.map(path => ({
+          path: path.startsWith('/') ? path : `/${path}`,
+          name: path.split('/').pop().replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+          icon: 'Package', // Default icon
+          description: `${formData.name} - ${path}`
+        })),
+        menuGroup: formData.menuGroup || 'Other',
+        status: formData.status,
+        remoteEntry: `http://localhost:${formData.port}/assets/remoteEntry.js`,
+        exposedComponents: routes.reduce((acc, route) => {
+          const componentKey = `./${route.split('/').pop()}`;
+          const componentPath = `./src/pages/${route.split('/').pop().replace(/-/g, '')}Dashboard`;
+          acc[componentKey] = componentPath;
+          return acc;
+        }, {}),
+        description: formData.description
+      };
+      
+      console.log('Generated config:', config);
+      return config;
+    } catch (error) {
+      console.error('Error generating config:', error);
+      return {};
+    }
   };
 
   const handleRegisterModule = async () => {
@@ -84,12 +99,12 @@ const DynamicModuleRegistration = () => {
       const moduleConfig = generateModuleConfig();
 
       // Add to module config manager
-      await moduleConfigManager.addModule(moduleConfig);
+      const result = await moduleConfigManager.addModule(moduleConfig);
 
       setResult({
         type: 'success',
         message: `Module "${formData.name}" registered successfully!`,
-        moduleConfig
+        moduleConfig: result.module || moduleConfig
       });
 
       // Reset form
@@ -354,35 +369,116 @@ const DynamicModuleRegistration = () => {
         </CardContent>
       </Card>
 
-      {/* Generated Configuration Preview */}
+      {/* Live Module Preview */}
       {formData.id && formData.name && formData.port && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Info className="h-5 w-5" />
-              Configuration Preview
+              <Eye className="h-5 w-5" />
+              Live Module Preview
             </CardTitle>
             <CardDescription>
-              Generated module configuration based on your inputs
+              Preview of your module running on http://localhost:{formData.port}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="bg-gray-50 rounded-lg p-4 mb-4">
-              <pre className="text-sm overflow-x-auto">
-                {JSON.stringify(generateModuleConfig(), null, 2)}
-              </pre>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleCopyConfig}>
-                <Copy className="h-4 w-4 mr-2" />
-                Copy Config
-              </Button>
-              <Button variant="outline" asChild>
-                <a href={`http://localhost:${formData.port}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Test Module URL
-                </a>
-              </Button>
+            <div className="border rounded-lg overflow-hidden bg-white">
+              <div className="bg-gray-100 px-4 py-2 border-b flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                  <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                  <div className="w-3 h-3 rounded-full bg-green-400"></div>
+                  <span className="ml-2 font-mono">http://localhost:{formData.port}</span>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => {
+                    const iframe = document.getElementById('module-preview-iframe');
+                    if (iframe) {
+                      iframe.src = iframe.src; // Force reload
+                    }
+                  }}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="relative">
+                {!previewError ? (
+                  <iframe
+                    id="module-preview-iframe"
+                    src={`http://localhost:${formData.port}`}
+                    className="w-full border-0"
+                    style={{ height: '400px' }}
+                    title={`Preview of ${formData.name}`}
+                    onLoad={(e) => {
+                      console.log('Module preview loaded successfully');
+                      setPreviewError(false);
+                      // Check if iframe content actually loaded
+                      try {
+                        const iframe = e.target;
+                        // Set a timeout to check if content loaded
+                        setTimeout(() => {
+                          try {
+                            // If we can't access contentDocument, it might be CORS issue
+                            // But the iframe might still be showing content
+                            console.log('Iframe load check completed');
+                          } catch (err) {
+                            console.log('Iframe CORS restriction (normal)');
+                          }
+                        }, 1000);
+                      } catch (error) {
+                        console.log('Iframe load error:', error);
+                        setPreviewError(true);
+                      }
+                    }}
+                    onError={(e) => {
+                      console.log('Module preview failed to load', e);
+                      setPreviewError(true);
+                    }}
+                  />
+                ) : null}
+                
+                {/* Overlay for when module is not running */}
+                {previewError && (
+                  <div className="absolute inset-0 bg-gray-50 flex flex-col items-center justify-center text-center p-8">
+                  <AlertTriangle className="h-12 w-12 text-yellow-500 mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Module Not Running</h3>
+                  <p className="text-gray-600 mb-4 max-w-md">
+                    The module preview is not available because no service is running on port {formData.port}.
+                  </p>
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">To see the preview:</p>
+                    <p className="text-sm text-gray-500">
+                      1. Start your module service on port {formData.port}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      2. Make sure it serves content at the root path
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      3. Enable CORS for {window.location.origin}
+                    </p>
+                  </div>
+                  <Button 
+                    className="mt-4"
+                    onClick={() => {
+                      setPreviewError(false);
+                      // Small delay to ensure state update
+                      setTimeout(() => {
+                        const iframe = document.getElementById('module-preview-iframe');
+                        if (iframe) {
+                          iframe.src = iframe.src; // Force reload
+                        }
+                      }, 100);
+                    }}
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Retry Preview
+                  </Button>
+                </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

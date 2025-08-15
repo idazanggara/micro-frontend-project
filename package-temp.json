@@ -1,0 +1,30 @@
+{
+  "name": "mock-module-server",
+  "version": "1.0.0",
+  "description": "Mock microfrontend module server for testing dynamic registration",
+  "main": "mock-module-server.js",
+  "scripts": {
+    "start": "node mock-module-server.js",
+    "test-5010": "PORT=5010 node mock-module-server.js",
+    "test-5011": "PORT=5011 node mock-module-server.js", 
+    "test-5012": "PORT=5012 node mock-module-server.js",
+    "test-multiple": "concurrently \"npm run test-5010\" \"npm run test-5011\" \"npm run test-5012\"",
+    "test-discovery": "concurrently \"PORT=5013 node mock-module-server.js\" \"PORT=5014 node mock-module-server.js\" \"PORT=5015 node mock-module-server.js\""
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "keywords": [
+    "microfrontend",
+    "mock",
+    "testing",
+    "module-federation",
+    "dynamic-registration"
+  ],
+  "author": "ERP System",
+  "license": "MIT"
+}

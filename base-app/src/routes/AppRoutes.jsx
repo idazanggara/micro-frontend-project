@@ -48,6 +48,7 @@ const AppRoutes = () => {
       try {
         // Get all routes from module config manager
         const routes = moduleConfigManager.getAllRoutes();
+        console.log('Loading dynamic routes:', routes);
         setDynamicRoutes(routes);
         
         platformSDK.logger.info('Dynamic routes loaded from config', { 
@@ -63,10 +64,14 @@ const AppRoutes = () => {
     loadDynamicRoutes();
 
     // Listen for module config changes
-    const unsubscribe = platformSDK.events.on('module-config:updated', loadDynamicRoutes);
+    const unsubscribe1 = platformSDK.events.on('module-config:updated', loadDynamicRoutes);
+    const unsubscribe2 = platformSDK.events.on('module-config:registered', loadDynamicRoutes);
+    const unsubscribe3 = platformSDK.events.on('module-config:unregistered', loadDynamicRoutes);
 
     return () => {
-      unsubscribe();
+      unsubscribe1();
+      unsubscribe2();
+      unsubscribe3();
     };
   }, []);
 

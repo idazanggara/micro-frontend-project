@@ -16,7 +16,15 @@ const DynamicModulePage = () => {
   // Get current path and find matching module
   const currentPath = location.pathname;
   const moduleRoute = useMemo(() => {
-    return moduleConfigManager.getRoute(currentPath);
+    console.log('DynamicModulePage - Current path:', currentPath);
+    const route = moduleConfigManager.getRoute(currentPath);
+    console.log('DynamicModulePage - Found route:', route);
+    
+    // Debug: Log all available routes
+    const allRoutes = moduleConfigManager.getAllRoutes();
+    console.log('DynamicModulePage - All available routes:', allRoutes);
+    
+    return route;
   }, [currentPath]);
 
   const moduleConfig = moduleRoute?.moduleConfig;
