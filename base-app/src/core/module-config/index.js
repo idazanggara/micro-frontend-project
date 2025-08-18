@@ -327,13 +327,22 @@ export class ModuleConfigManager {
     return module && module.status === 'active';
   }
 
-  // Get module iframe URL
-  getModuleIframeUrl(moduleId, subPath = '') {
+  // Get secure module URL (replaced iframe approach)
+  getModuleUrl(moduleId, subPath = '') {
     const module = this.getModule(moduleId);
     if (!module) return null;
     
     const baseUrl = module.baseUrl || `http://localhost:${module.port}`;
     return subPath ? `${baseUrl}${subPath}` : baseUrl;
+  }
+  
+  // Get module script URL for secure loading
+  getModuleScriptUrl(moduleId) {
+    const module = this.getModule(moduleId);
+    if (!module) return null;
+    
+    const baseUrl = module.baseUrl || `http://localhost:${module.port}`;
+    return `${baseUrl}/assets/index.js`;
   }
 
   // Register module (enhanced version)

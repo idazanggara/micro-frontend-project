@@ -1,15 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { moduleConfigManager } from '@/core/module-config';
 import { platformSDK } from '@shared/sdk';
+import SecureModuleLoader from '@/components/shared/SecureModuleLoader';
 
 const DynamicModulePage = () => {
   const location = useLocation();
-  const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -33,7 +32,6 @@ const DynamicModulePage = () => {
     if (!moduleConfig) {
       setHasError(true);
       setErrorMessage(`No module found for route: ${currentPath}`);
-      setIsLoading(false);
       return;
     }
 
@@ -41,9 +39,12 @@ const DynamicModulePage = () => {
     if (!moduleConfigManager.isModuleAvailable(moduleConfig.id)) {
       setHasError(true);
       setErrorMessage(`Module "${moduleConfig.name}" is not available or inactive`);
-      setIsLoading(false);
       return;
     }
+
+    // Reset error state when module changes
+    setHasError(false);
+    setErrorMessage('');
 
     // Log module access
     platformSDK.logger.info('Accessing module', {
@@ -51,55 +52,33 @@ const DynamicModulePage = () => {
       moduleName: moduleConfig.name,
       path: currentPath
     });
-
-    // Simulate loading delay
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 800);
-
-    return () => clearTimeout(timer);
   }, [moduleConfig, currentPath]);
 
-  const handleIframeLoad = () => {
-    setIsLoading(false);
-    setHasError(false);
-    
+  const handleModuleLoad = (loadInfo) => {
     platformSDK.logger.info('Module loaded successfully', {
       moduleId: moduleConfig?.id,
+      method: loadInfo.method,
       path: currentPath
     });
 
-    // Emit event for analytics
     platformSDK.events.emit('module:accessed', {
       moduleId: moduleConfig?.id,
       moduleName: moduleConfig?.name,
       path: currentPath,
+      method: loadInfo.method,
       timestamp: new Date().toISOString()
     });
   };
 
-  const handleIframeError = (error) => {
-    setIsLoading(false);
+  const handleModuleError = (error) => {
     setHasError(true);
-    setErrorMessage(`Failed to load module: ${moduleConfig?.name}`);
+    setErrorMessage(error.message);
     
     platformSDK.logger.error('Module loading failed', {
       moduleId: moduleConfig?.id,
       path: currentPath,
-      error: error?.message || 'Unknown error'
+      error: error.message
     });
-  };
-
-  const handleRetry = () => {
-    setHasError(false);
-    setIsLoading(true);
-    setErrorMessage('');
-    
-    // Force iframe reload
-    const iframe = document.querySelector(`iframe[data-module-id="${moduleConfig?.id}"]`);
-    if (iframe) {
-      iframe.src = iframe.src;
-    }
   };
 
   // Module not found
@@ -162,39 +141,45 @@ const DynamicModulePage = () => {
     );
   }
 
-  // Get iframe URL
-  const iframeUrl = moduleConfigManager.getModuleIframeUrl(moduleConfig.id);
+  // Show error state if there's an error from useEffect or module loading
+  if (hasError) {
+    return (
+      <div className="p-6">
+        <Alert className="mb-4" variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
 
-  return (
-    <div className="relative w-full h-full">
-      {/* Loading overlay */}
-      {isLoading && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background z-10">
-          <LoadingSpinner />
-          <div className="mt-4 text-center">
-            <h3 className="text-lg font-semibold">{moduleConfig.name}</h3>
-            <p className="text-muted-foreground">Loading module...</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              {moduleRoute.description}
-            </p>
-          </div>
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">{moduleConfig?.name || 'Unknown Module'}</h2>
+          <p className="text-muted-foreground mb-4">
+            Unable to load the module. Please make sure the service is running.
+          </p>
+          {moduleConfig && (
+            <div className="text-sm text-muted-foreground mb-4 p-4 bg-muted rounded">
+              <p><strong>Module ID:</strong> {moduleConfig.id}</p>
+              <p><strong>Expected URL:</strong> {moduleConfig.baseUrl}</p>
+              <p><strong>Port:</strong> {moduleConfig.port}</p>
+              <p><strong>Status:</strong> {moduleConfig.status}</p>
+            </div>
+          )}
+          <Button variant="outline" onClick={() => window.history.back()}>
+            Go Back
+          </Button>
         </div>
-      )}
-      
-      {/* Module iframe */}
-      <iframe
-        key={moduleConfig.id} // Force re-render on module change
-        data-module-id={moduleConfig.id}
-        src={iframeUrl}
-        className="w-full border-0"
-        style={{ height: 'calc(100vh - 100px)' }}
-        onLoad={handleIframeLoad}
-        onError={handleIframeError}
-        title={moduleConfig.name}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-        allow="clipboard-read; clipboard-write; web-share"
-      />
-    </div>
+      </div>
+    );
+  }
+
+  // Use SecureModuleLoader instead of iframe
+  return (
+    <SecureModuleLoader
+      moduleConfig={moduleConfig}
+      onLoad={handleModuleLoad}
+      onError={handleModuleError}
+      className="w-full h-full"
+      style={{ height: 'calc(100vh - 100px)' }}
+    />
   );
 };
 

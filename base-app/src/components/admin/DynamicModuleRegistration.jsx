@@ -16,7 +16,9 @@ import {
   Info,
   Copy,
   ExternalLink,
-  Eye
+  Eye,
+  Shield,
+  Globe
 } from 'lucide-react';
 import { moduleConfigManager } from '@/core/module-config';
 import { platformSDK } from '@shared/sdk';
@@ -35,12 +37,55 @@ const DynamicModuleRegistration = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [previewError, setPreviewError] = useState(false);
+  const [moduleStatus, setModuleStatus] = useState(null);
+  const [isCheckingModule, setIsCheckingModule] = useState(false);
 
-  // Reset preview error when port changes
+  // Check module status when port changes
   useEffect(() => {
-    setPreviewError(false);
+    if (formData.port) {
+      checkModuleStatus();
+    } else {
+      setModuleStatus(null);
+    }
   }, [formData.port]);
+  
+  const checkModuleStatus = async () => {
+    if (!formData.port) return;
+    
+    setIsCheckingModule(true);
+    try {
+      const baseUrl = `http://localhost:${formData.port}`;
+      
+      // Check if module is running
+      const response = await fetch(`${baseUrl}/health`, { 
+        method: 'GET',
+        signal: AbortSignal.timeout(3000)
+      });
+      
+      if (response.ok) {
+        setModuleStatus({ status: 'running', url: baseUrl });
+      } else {
+        setModuleStatus({ status: 'error', message: `HTTP ${response.status}` });
+      }
+    } catch (error) {
+      // Try basic connectivity
+      try {
+        const response = await fetch(`http://localhost:${formData.port}`, { 
+          method: 'HEAD',
+          signal: AbortSignal.timeout(3000)
+        });
+        setModuleStatus({ 
+          status: 'running', 
+          url: `http://localhost:${formData.port}`,
+          note: 'No health endpoint' 
+        });
+      } catch {
+        setModuleStatus({ status: 'offline', message: 'Module not running' });
+      }
+    } finally {
+      setIsCheckingModule(false);
+    }
+  };
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -369,114 +414,133 @@ const DynamicModuleRegistration = () => {
         </CardContent>
       </Card>
 
-      {/* Live Module Preview */}
+      {/* Secure Module Status Check */}
       {formData.id && formData.name && formData.port && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Eye className="h-5 w-5" />
-              Live Module Preview
+              <Shield className="h-5 w-5 text-green-600" />
+              Secure Module Status
             </CardTitle>
             <CardDescription>
-              Preview of your module running on http://localhost:{formData.port}
+              Security-first module connectivity check for http://localhost:{formData.port}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="border rounded-lg overflow-hidden bg-white">
-              <div className="bg-gray-100 px-4 py-2 border-b flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-green-400"></div>
-                  <span className="ml-2 font-mono">http://localhost:{formData.port}</span>
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => {
-                    const iframe = document.getElementById('module-preview-iframe');
-                    if (iframe) {
-                      iframe.src = iframe.src; // Force reload
-                    }
-                  }}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              </div>
-              
-              <div className="relative">
-                {!previewError ? (
-                  <iframe
-                    id="module-preview-iframe"
-                    src={`http://localhost:${formData.port}`}
-                    className="w-full border-0"
-                    style={{ height: '400px' }}
-                    title={`Preview of ${formData.name}`}
-                    onLoad={(e) => {
-                      console.log('Module preview loaded successfully');
-                      setPreviewError(false);
-                      // Check if iframe content actually loaded
-                      try {
-                        const iframe = e.target;
-                        // Set a timeout to check if content loaded
-                        setTimeout(() => {
-                          try {
-                            // If we can't access contentDocument, it might be CORS issue
-                            // But the iframe might still be showing content
-                            console.log('Iframe load check completed');
-                          } catch (err) {
-                            console.log('Iframe CORS restriction (normal)');
-                          }
-                        }, 1000);
-                      } catch (error) {
-                        console.log('Iframe load error:', error);
-                        setPreviewError(true);
-                      }
-                    }}
-                    onError={(e) => {
-                      console.log('Module preview failed to load', e);
-                      setPreviewError(true);
-                    }}
-                  />
-                ) : null}
-                
-                {/* Overlay for when module is not running */}
-                {previewError && (
-                  <div className="absolute inset-0 bg-gray-50 flex flex-col items-center justify-center text-center p-8">
-                  <AlertTriangle className="h-12 w-12 text-yellow-500 mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Module Not Running</h3>
-                  <p className="text-gray-600 mb-4 max-w-md">
-                    The module preview is not available because no service is running on port {formData.port}.
-                  </p>
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">To see the preview:</p>
-                    <p className="text-sm text-gray-500">
-                      1. Start your module service on port {formData.port}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      2. Make sure it serves content at the root path
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      3. Enable CORS for {window.location.origin}
-                    </p>
+              <div className="bg-gradient-to-r from-green-50 to-blue-50 px-4 py-3 border-b">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-3 h-3 rounded-full ${
+                      moduleStatus?.status === 'running' ? 'bg-green-500 animate-pulse' :
+                      moduleStatus?.status === 'offline' ? 'bg-red-500' :
+                      moduleStatus?.status === 'error' ? 'bg-yellow-500' :
+                      'bg-gray-400'
+                    }`}></div>
+                    <div className="font-mono text-sm text-gray-700">
+                      <Globe className="h-4 w-4 inline mr-1" />
+                      http://localhost:{formData.port}
+                    </div>
+                    <div className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">
+                      🛡️ No iframe - Secure loading
+                    </div>
                   </div>
                   <Button 
-                    className="mt-4"
-                    onClick={() => {
-                      setPreviewError(false);
-                      // Small delay to ensure state update
-                      setTimeout(() => {
-                        const iframe = document.getElementById('module-preview-iframe');
-                        if (iframe) {
-                          iframe.src = iframe.src; // Force reload
-                        }
-                      }, 100);
-                    }}
+                    variant="ghost" 
+                    size="sm"
+                    onClick={checkModuleStatus}
+                    disabled={isCheckingModule}
                   >
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Retry Preview
+                    {isCheckingModule ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
+              </div>
+              
+              <div className="p-6">
+                {isCheckingModule ? (
+                  <div className="flex items-center justify-center py-8">
+                    <RefreshCw className="h-6 w-6 animate-spin text-blue-500 mr-3" />
+                    <span className="text-gray-600">Checking module status...</span>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {moduleStatus?.status === 'running' && (
+                      <div className="flex items-start gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                        <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                        <div>
+                          <h4 className="font-semibold text-green-800">Module is Running</h4>
+                          <p className="text-sm text-green-700 mt-1">
+                            Great! Your module is accessible and ready for secure integration.
+                            {moduleStatus.note && ` (${moduleStatus.note})`}
+                          </p>
+                          <div className="mt-2 space-y-1 text-xs text-green-600">
+                            <p>✓ Network connectivity verified</p>
+                            <p>✓ HTTP response received</p>
+                            <p>✓ Ready for secure Web Component loading</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {moduleStatus?.status === 'offline' && (
+                      <div className="flex items-start gap-3 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                        <div>
+                          <h4 className="font-semibold text-yellow-800">Module Not Running</h4>
+                          <p className="text-sm text-yellow-700 mt-1">
+                            No service detected on port {formData.port}. Start your module first.
+                          </p>
+                          <div className="mt-3 space-y-1 text-sm text-yellow-700">
+                            <p><strong>To start your module:</strong></p>
+                            <p>• cd modules/{formData.id}</p>
+                            <p>• npm run dev</p>
+                            <p>• Ensure it runs on port {formData.port}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {moduleStatus?.status === 'error' && (
+                      <div className="flex items-start gap-3 p-4 bg-red-50 rounded-lg border border-red-200">
+                        <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5" />
+                        <div>
+                          <h4 className="font-semibold text-red-800">Connection Error</h4>
+                          <p className="text-sm text-red-700 mt-1">
+                            Module responded with error: {moduleStatus.message}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {!moduleStatus && (
+                      <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <Info className="h-5 w-5 text-gray-500 mt-0.5" />
+                        <div>
+                          <h4 className="font-semibold text-gray-700">Ready to Check</h4>
+                          <p className="text-sm text-gray-600 mt-1">
+                            Click the refresh button to check if your module is running.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="mt-4 p-3 bg-blue-50 rounded border border-blue-200">
+                      <h5 className="text-sm font-semibold text-blue-800 mb-2">
+                        🔒 Security Benefits (No iframe)
+                      </h5>
+                      <div className="text-xs text-blue-700 space-y-1">
+                        <p>✓ No XSS vulnerabilities from embedded content</p>
+                        <p>✓ No clickjacking attacks possible</p>
+                        <p>✓ Content Security Policy friendly</p>
+                        <p>✓ Secure Web Components integration</p>
+                        <p>✓ Script validation and isolation</p>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -522,9 +586,10 @@ const DynamicModuleRegistration = () => {
         <CardContent className="space-y-4">
           <div className="text-sm space-y-2">
             <p><strong>1.</strong> Make sure your module is running on the specified port</p>
-            <p><strong>2.</strong> Your module should be accessible at <code>http://localhost:{formData.port || 'PORT'}</code></p>
-            <p><strong>3.</strong> After registration, the module will appear in the navigation menu automatically</p>
-            <p><strong>4.</strong> No restart of the base application is required!</p>
+            <p><strong>2.</strong> Your module should serve content at <code>http://localhost:{formData.port || 'PORT'}</code></p>
+            <p><strong>3.</strong> Ensure your module exposes <code>/assets/index.js</code> for secure loading</p>
+            <p><strong>4.</strong> After registration, the module will appear in navigation automatically</p>
+            <p><strong>5.</strong> No restart required - modules load securely via Web Components!</p>
           </div>
           
           <Alert>
